@@ -1,0 +1,159 @@
+﻿@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<style>
+    .dashboard-card {
+        border: none;
+        border-radius: 16px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .dashboard-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        }
+
+    .stat-number {
+        font-size: 36px;
+        font-weight: 700;
+        color: #198754;
+    }
+
+    .chart-card {
+        border: none;
+        border-radius: 20px;
+    }
+
+    .chart-wrapper {
+        width: 100%;
+        height: 420px;
+        margin: 0 auto;
+    }
+</style>
+
+<h2 class="mb-4 fw-bold">Admin Dashboard</h2>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card dashboard-card shadow p-4 text-center">
+            <h5>Total Users</h5>
+            <div class="stat-number" id="totalUsers">0</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card dashboard-card shadow p-4 text-center">
+            <h5>Total Admins</h5>
+            <div class="stat-number" id="totalAdmins">0</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card dashboard-card shadow p-4 text-center">
+            <h5>Total Roles</h5>
+            <div class="stat-number" id="totalRoles">0</div>
+        </div>
+    </div>
+</div>
+
+<div class="card chart-card shadow-lg p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="fw-bold mb-1">Registered Users by Day</h4>
+            <p class="text-muted mb-0">Shows how many users registered on each date.</p>
+        </div>
+    </div>
+
+    <div class="chart-wrapper">
+        <canvas id="registrationsChart"></canvas>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    async function loadSummary() {
+    const usersResponse = await fetch('/api/UsersApi/summary');
+    const usersData = await usersResponse.json();
+
+    const rolesResponse = await fetch('/api/RolesApi/count');
+    const rolesData = await rolesResponse.json();
+
+    document.getElementById('totalUsers').innerText = usersData.totalUsers;
+    document.getElementById('totalAdmins').innerText = usersData.totalAdmins;
+    document.getElementById('totalRoles').innerText = rolesData.totalRoles;
+    }
+
+    async function loadChart() {
+    const response = await fetch('/api/UsersApi/registrations-by-day');
+    const data = await response.json();
+
+    const labels = data.map(x => x.date);
+    const counts = data.map(x => x.count);
+
+    const ctx = document.getElementById('registrationsChart');
+
+    new Chart(ctx, {
+    type: 'bar',
+    data: {
+    labels: labels,
+    datasets: [{
+    label: 'Users Registered',
+    data: counts,
+    backgroundColor: 'rgba(25, 135, 84, 0.75)',
+    borderColor: 'rgba(25, 135, 84, 1)',
+    borderWidth: 1,
+    borderRadius: 10,
+    maxBarThickness: 90
+    }]
+    },
+    options: {
+    responsive: true,
+    maintainAspectRatio: false,
+
+    plugins: {
+    legend: {
+    display: false
+    },
+    tooltip: {
+    callbacks: {
+    title: function (context) {
+    return "Date: " + context[0].label;
+    },
+    label: function (context) {
+    return "Registered Users: " + context.raw;
+    }
+    }
+    }
+    },
+
+    scales: {
+    x: {
+    title: {
+    display: true,
+    text: "Registration Date"
+    },
+    grid: {
+    display: false
+    }
+    },
+    y: {
+    beginAtZero: true,
+    ticks: {
+    stepSize: 1,
+    precision: 0
+    },
+    title: {
+    display: true,
+    text: "Number of Registered Users"
+    }
+    }
+    }
+    }
+    });
+    }
+
+    loadSummary();
+    loadChart();
+</script>

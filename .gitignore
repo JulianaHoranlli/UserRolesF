@@ -1,0 +1,18 @@
+﻿# Build
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# VS Code
+.vscode/
+
+# Firebase private key
+Firebase/key.json
+
+# Configuration files
+appsettings.json
+appsettings.Development.json

@@ -1,0 +1,268 @@
+﻿@{
+    ViewData["Title"] = "Manage Roles";
+}
+
+<style>
+    .roles-card {
+        border: none;
+        border-radius: 18px;
+    }
+
+    .roles-table {
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+        .roles-table thead {
+            background-color: #198754;
+            color: white;
+        }
+
+        .roles-table th,
+        .roles-table td {
+            vertical-align: middle;
+        }
+
+        .roles-table tbody tr:hover {
+            background-color: #f1f8f4;
+        }
+
+    .actions-cell {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .edit-btn {
+        border-color: #198754;
+        color: #198754;
+    }
+
+        .edit-btn:hover {
+            background-color: #198754;
+            color: white;
+        }
+
+    .delete-btn {
+        border-color: #6c757d;
+        color: #6c757d;
+    }
+
+        .delete-btn:hover {
+            background-color: #6c757d;
+            color: white;
+        }
+</style>
+
+<h2 class="mb-4 fw-bold">Manage Roles</h2>
+
+<div class="card roles-card shadow p-4 mb-4">
+    <h4>Add New Role</h4>
+
+    <div class="row g-3">
+        <div class="col-md-10">
+            <input id="roleName" class="form-control" placeholder="Role Name" />
+        </div>
+
+        <div class="col-md-2">
+            <button class="btn btn-success w-100" onclick="createRole()">
+                Add Role
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card roles-card shadow p-4">
+
+    <h4>Roles List</h4>
+
+    <div class="mb-3">
+        <input type="text"
+               id="searchRole"
+               class="form-control"
+               placeholder="Search role..."
+               onkeyup="searchRoles()">
+    </div>
+
+    <table class="table table-hover roles-table mt-3">
+
+        <thead>
+            <tr>
+                <th>Role Name</th>
+                <th style="width:220px">Actions</th>
+            </tr>
+        </thead>
+
+        <tbody id="rolesTableBody">
+        </tbody>
+
+    </table>
+
+</div>
+
+<script>
+
+    async function loadRoles() {
+
+        const response = await fetch('/api/RolesApi');
+
+        const roles = await response.json();
+
+        const tbody = document.getElementById("rolesTableBody");
+
+        tbody.innerHTML = "";
+
+        roles.forEach(role => {
+
+            tbody.innerHTML += `
+
+            <tr>
+
+                <td>
+                    <input
+                        id="role-${role.id}"
+                        class="form-control"
+                        value="${role.name}" />
+                </td>
+
+                <td>
+                    <div class="actions-cell">
+
+                        <button
+                            class="btn btn-outline-success btn-sm edit-btn"
+                            onclick="updateRole('${role.id}')">
+                            Edit
+                        </button>
+
+                        <button
+                            class="btn btn-outline-secondary btn-sm delete-btn"
+                            onclick="deleteRole('${role.id}')">
+                            Delete
+                        </button>
+
+                    </div>
+                </td>
+
+            </tr>
+
+            `;
+
+        });
+
+    }
+
+    async function createRole() {
+
+        const roleName = document.getElementById("roleName").value;
+
+        const response = await fetch('/api/RolesApi', {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(roleName)
+
+        });
+
+        if (response.ok) {
+
+            alert("Role created.");
+
+            document.getElementById("roleName").value = "";
+
+            loadRoles();
+
+        }
+        else {
+
+            alert("Error creating role.");
+
+        }
+
+    }
+
+    async function updateRole(id) {
+
+        const roleName = document.getElementById(`role-${id}`).value;
+
+        const response = await fetch(`/api/RolesApi/${id}`, {
+
+            method: "PUT",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(roleName)
+
+        });
+
+        if (response.ok) {
+
+            alert("Role updated.");
+
+            loadRoles();
+
+        }
+        else {
+
+            alert("Error updating role.");
+
+        }
+
+    }
+
+    async function deleteRole(id) {
+
+        if (!confirm("Delete this role?"))
+            return;
+
+        const response = await fetch(`/api/RolesApi/${id}`, {
+
+            method: "DELETE"
+
+        });
+
+        if (response.ok) {
+
+            alert("Role deleted.");
+
+            loadRoles();
+
+        }
+        else {
+
+            alert("Error deleting role.");
+
+        }
+
+    }
+
+    loadRoles();
+
+    function searchRoles() {
+
+        let input = document.getElementById("searchRole").value.toLowerCase();
+
+        let rows = document.querySelectorAll("#rolesTableBody tr");
+
+        rows.forEach(row => {
+
+            let roleInput = row.querySelector("input");
+            let roleName = roleInput.value.toLowerCase();
+
+            if (roleName.includes(input)) {
+                row.style.display = "";
+            }
+            else {
+                row.style.display = "none";
+            }
+
+        });
+
+    }
+
+</script>
